@@ -64,6 +64,7 @@ class CartridgeRenderer(
     companion object {
         init { Utils.init() } // loads filament, gltfio and filament-utils native libs
         private const val WINDOW = 4 // slots on each side of the focus
+        private const val SPIN_DEG_PER_SEC = 16f // one full turn every ~22 s
     }
 
     // ---- public state / callbacks
@@ -123,6 +124,7 @@ class CartridgeRenderer(
         var inScene = false
         val labelMaterials = ArrayList<MaterialInstance>()
         val shellMaterials = ArrayList<MaterialInstance>()
+        val accentMaterials = ArrayList<MaterialInstance>()
         val baseShellColor = FloatArray(4)
     }
 
@@ -359,11 +361,14 @@ class CartridgeRenderer(
         var rotZ = 0f
         val scale = 0.78f + 0.22f * focusW
 
-        // idle motion + inspect for the focused cartridge
-        rotY += sin(time * 0.9f) * 7f * focusW + inspectYaw * focusW
+        // passive slow spin for every cartridge (each one slightly out of phase), a gentle bob,
+        // plus the user's inspect rotation on the focused one
+        var spin = (time * SPIN_DEG_PER_SEC + idx * 37f) % 360f
+        if (spin > 180f) spin -= 360f
+        rotY = rotY * (1f - focusW * 0.6f) + spin + inspectYaw * focusW
         rotX += -4f * focusW + inspectPitch * focusW
-        y += sin(time * 1.3f) * 0.012f * focusW
-        if (kind == MediaKind.DISC) rotZ = (time * 25f) % 360f * focusW
+        y += sin(time * 1.3f + idx) * (0.008f + 0.010f * focusW)
+        if (kind == MediaKind.DISC) rotZ = (time * 12f) % 360f
 
         if (insertT >= 0f) {
             val p = insertT
@@ -371,7 +376,11 @@ class CartridgeRenderer(
                 // lift, square up, then drop down into the "slot"
                 val lift = if (p < 0.3f) easeOut(p / 0.3f) * 0.18f else 0.18f - easeIn((p - 0.3f) / 0.7f) * 2.4f
                 y += lift
-                rotY *= (1f - min(p * 3f, 1f)); rotX *= (1f - min(p * 3f, 1f))
+                // square up to face the camera (shortest way round), then drop in
+                var face = rotY % 360f
+                if (face > 180f) face -= 360f
+                if (face < -180f) face += 360f
+                rotY = face * (1f - min(p * 3f, 1f)); rotX *= (1f - min(p * 3f, 1f))
                 if (kind == MediaKind.DISC) rotX -= easeIn(p) * 70f
             } else {
                 z -= easeIn(p) * 1.5f
@@ -406,8 +415,8 @@ class CartridgeRenderer(
         val override = modelOverrideDir()?.let { File(it, "$model.glb") }?.takeIf { it.exists() }
         runCatching { override?.readBytes() ?: context.assets.open("models/$model.glb").use { it.readBytes() } }
             .getOrElse {
-                if (model == "generic") return null
-                return bytesFor("generic")
+                if (model == "big") return null
+                return bytesFor("big")
             }
     }
 
@@ -429,6 +438,7 @@ class CartridgeRenderer(
                 when (name) {
                     "Label" -> slot.labelMaterials += mi
                     "Shell" -> slot.shellMaterials += mi
+                    "Accent" -> slot.accentMaterials += mi
                 }
             }
         }
@@ -442,6 +452,8 @@ class CartridgeRenderer(
         item.shellTint?.let { tint ->
             val r = ((tint shr 16) and 0xFF) / 255f; val g = ((tint shr 8) and 0xFF) / 255f; val b = (tint and 0xFF) / 255f
             slot.shellMaterials.forEach { it.setParameter("baseColorFactor", Colors.RgbaType.SRGB, r, g, b, 1f) }
+            // trim (grip cap, pills, arrow) is a deeper shade of the same colour
+            slot.accentMaterials.forEach { it.setParameter("baseColorFactor", Colors.RgbaType.SRGB, r * 0.72f, g * 0.72f, b * 0.72f, 1f) }
         }
         labels.cached(item)?.let { setLabelBitmap(slot, it); return }
         scope.launch {

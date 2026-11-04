@@ -115,10 +115,10 @@ fun GameDetailScreen(vm: AppViewModel, gameId: Long) {
         }
         Box(
             Modifier.fillMaxSize().background(
-                Brush.horizontalGradient(listOf(Color(0xF2070914), Color(0xB3070914), Color(0x33070914)))
+                Brush.horizontalGradient(listOf(Color(0xF7F3F6FF), Color(0xD9F3F6FF), Color(0x40F3F6FF)))
             )
         )
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, accent.copy(alpha = 0.18f)))))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, accent.copy(alpha = 0.25f)))))
 
         Row(Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 20.dp)) {
             // ---- box art column
@@ -128,7 +128,7 @@ fun GameDetailScreen(vm: AppViewModel, gameId: Long) {
                 }
                 Spacer(Modifier.height(16.dp))
                 CoverImage(
-                    g.boxArt, Modifier.fillMaxWidth().aspectRatio(0.72f).border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(14.dp)),
+                    g.boxArt, Modifier.fillMaxWidth().aspectRatio(0.72f).border(3.dp, Color.White, RoundedCornerShape(14.dp)),
                     contentScale = ContentScale.Fit, corner = 14.dp,
                 )
                 Spacer(Modifier.height(10.dp))
@@ -369,7 +369,7 @@ private fun EditDialog(vm: AppViewModel, g: Game, onDismiss: () -> Unit) {
                         Box(
                             Modifier.size(30.dp).clip(CircleShape)
                                 .background(if (c == null) Brush.sweepGradient(listOf(Color.Gray, Color.White, Color.Gray)) else Brush.linearGradient(listOf(Color(c), Color(c))))
-                                .border(if (tint == c) 3.dp else 1.dp, if (tint == c) Color.White else Color(0x55FFFFFF), CircleShape)
+                                .border(if (tint == c) 3.dp else 1.dp, if (tint == c) Ui.Text else Color(0x331C2147), CircleShape)
                                 .clickable { tint = c },
                         )
                     }

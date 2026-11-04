@@ -85,10 +85,11 @@ fun ShelfScreen(vm: AppViewModel, collection: String) {
             ShelfItem(
                 key = g.id,
                 title = g.title,
-                model = p?.model ?: "generic",
+                model = p?.model ?: "big",
                 labelArt = g.labelArt ?: g.boxArt,
                 accent = Color(p?.accent ?: 0xFF7C8CFF).toArgb(),
-                shellTint = g.shellTint?.toInt(),
+                // each console gets a bright shell colour unless the user picked one
+                shellTint = (g.shellTint ?: p?.accent?.let { shellColorFor(it) })?.toInt(),
             )
         }
     }
@@ -140,12 +141,12 @@ fun ShelfScreen(vm: AppViewModel, collection: String) {
             if (art != null) {
                 AsyncImage(
                     model = File(art), contentDescription = null, contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize().alpha(0.28f)
+                    modifier = Modifier.fillMaxSize().alpha(0.22f)
                         .then(if (Build.VERSION.SDK_INT >= 31) Modifier.blur(18.dp) else Modifier),
                 )
             }
         }
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x66070914), Color.Transparent, Color(0xCC070914)))))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color.Transparent, Color(0x99F3F6FF)))))
 
         if (games != null && list.isEmpty()) {
             Text(
@@ -232,4 +233,12 @@ private fun GameInfo(g: Game, collection: String, onFav: () -> Unit) {
             )
         }
     }
+}
+
+/** Brightens a console accent into a candy-coloured shell (mix toward white, keep it saturated). */
+fun shellColorFor(accent: Long): Long {
+    val c = Color(accent)
+    val mix = 0.18f
+    return Color(c.red + (1 - c.red) * mix, c.green + (1 - c.green) * mix, c.blue + (1 - c.blue) * mix, 1f)
+        .toArgb().toLong() and 0xFFFFFFFFL
 }

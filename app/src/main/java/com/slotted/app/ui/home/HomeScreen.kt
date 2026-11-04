@@ -1,7 +1,13 @@
 package com.slotted.app.ui.home
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -128,7 +134,7 @@ fun HomeScreen(vm: AppViewModel) {
         Column(Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 18.dp)) {
             // ---- top bar
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("slotted", style = MaterialTheme.typography.headlineMedium, color = Ui.Text)
+                BouncyLogo()
                 Spacer(Modifier.weight(1f))
                 RoundIcon(Icons.Rounded.Search) { vm.navigate(Screen.Search) }
                 Spacer(Modifier.width(10.dp))
@@ -190,16 +196,19 @@ fun HomeScreen(vm: AppViewModel) {
 private fun PlatformTile(t: HomeTile, focused: Boolean, onClick: () -> Unit) {
     val scale by animateFloatAsState(if (focused) 1.12f else 0.94f, spring(Spring.DampingRatioLowBouncy, Spring.StiffnessMediumLow), label = "s")
     val lift by animateFloatAsState(if (focused) -10f else 0f, label = "lift")
+    val bobT = rememberInfiniteTransition(label = "bob")
+    val bob by bobT.animateFloat(-4f, 4f, infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "bobv")
+    val glow by bobT.animateFloat(0.55f, 1f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "glow")
     val accent = Color(t.accent)
     val shape = RoundedCornerShape(26.dp)
     Box(
         Modifier
             .size(TileW, TileH)
-            .graphicsLayer { scaleX = scale; scaleY = scale; translationY = lift * density }
-            .shadow(if (focused) 24.dp else 6.dp, shape, ambientColor = accent, spotColor = accent)
+            .graphicsLayer { scaleX = scale; scaleY = scale; translationY = (lift + if (focused) bob else 0f) * density }
+            .shadow(if (focused) 28.dp else 8.dp, shape, ambientColor = accent, spotColor = accent)
             .clip(shape)
             .background(Brush.linearGradient(listOf(accent, lerpDark(accent))))
-            .border(if (focused) 3.dp else 1.dp, if (focused) Color.White else Color(0x33FFFFFF), shape)
+            .border(if (focused) 4.dp else 2.dp, if (focused) Color.White.copy(alpha = glow) else Color(0x99FFFFFF), shape)
             .clickable(remember { MutableInteractionSource() }, null, onClick = onClick),
     ) {
         // glossy sheen
@@ -245,7 +254,25 @@ private fun PlatformTile(t: HomeTile, focused: Boolean, onClick: () -> Unit) {
     }
 }
 
-private fun lerpDark(c: Color) = Color(c.red * 0.35f, c.green * 0.35f, c.blue * 0.42f, 1f)
+private fun lerpDark(c: Color) = Color(c.red * 0.62f, c.green * 0.62f, c.blue * 0.72f, 1f)
+
+/** The wordmark: each letter a different candy colour, hopping in a little wave. */
+@Composable
+private fun BouncyLogo() {
+    val t = rememberInfiniteTransition(label = "logo")
+    val phase by t.animateFloat(0f, 6.2832f, infiniteRepeatable(tween(2400, easing = LinearEasing)), label = "ph")
+    Row {
+        "slotted".forEachIndexed { i, ch ->
+            Text(
+                ch.toString(), fontFamily = CalSans, fontSize = 30.sp,
+                color = Ui.Candy[i % Ui.Candy.size],
+                modifier = Modifier.graphicsLayer {
+                    translationY = (kotlin.math.sin(phase - i * 0.7f) * 4f).coerceAtMost(0f) * density
+                },
+            )
+        }
+    }
+}
 
 @Composable
 private fun RoundIcon(icon: ImageVector, onClick: () -> Unit) {

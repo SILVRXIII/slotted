@@ -8,15 +8,18 @@ shelf where every game is shown as its **3D cartridge or disc** (in the spirit o
 ## What's in this version (0.1)
 
 **Home menu**
-- Horizontal carousel of console "folders" with fanned box art, per-console colour, live animated background,
+- Bright, playful look: floating bubbles, stars, rings and plus shapes, rolling waves, a bouncing candy-coloured
+  wordmark, and bouncy console tiles.
+- Horizontal carousel of console "folders" with fanned box art, per-console colour,
   clock / date / battery, and Recently Played + Favorites tiles.
 - Full controller support (d-pad, A/B/X/Y, L/R, Start/Select), touch, and optional A/B swap.
 - Synthesised UI sounds (move, select, back, open, cartridge insert).
 
 **3D cartridge shelf** (when a console folder is opened)
-- Cover-flow of real 3D models rendered with Google Filament: NES, SNES, N64, Game Boy / Color / Advance,
-  Genesis, Master System, Game Gear, Atari, HuCard, DS/3DS card, UMD, generic cart, and CD / PS1 / DVD /
-  GameCube mini-disc.
+- Cover-flow of 3D models rendered with Google Filament, using Slotted's own original cartridge designs in five
+  sizes (big, wide, compact, mini, card) plus CD / dark-underside / DVD / mini discs. Each console gets its own
+  candy-coloured shell, a white label frame, grip cap, gold contacts, and labels on front and back.
+- Every cartridge slowly spins on its own; the focused one bobs and can be dragged to inspect.
 - Each label is the game's art, cropped to that cartridge's sticker; games without art get a printed title sticker.
 - Idle sway, discs spin, drag up/down to tilt and inspect, and a "slide into the console" animation on Play.
 - Info panel (title, year, genre, players, rating, synopsis) and a blurred screenshot/fanart backdrop.
@@ -70,7 +73,7 @@ Requirements: Android 8.0+ (API 26), OpenGL ES 3.0. Target SDK 35.
 ## Custom 3D models
 
 Drop `<model>.glb` into `<your first ROM folder>/_models/` to replace a built-in model
-(names: `nes snes n64 gb gbc gba genesis mastersystem gamegear atari2600 hucard dscard smallcart umd generic cd psx dvd minidisc`).
+(names: `big wide compact mini card cd psx dvd minidisc`; which console uses which is set in `data/Platforms.kt`).
 A model needs a node + material named **`Label`** with a base-colour texture (the app swaps it for the game's art);
 an optional `Shell` node can be tinted. Face +Z, Y up, about 1 unit tall.
 

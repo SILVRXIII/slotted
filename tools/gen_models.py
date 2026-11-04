@@ -6,7 +6,8 @@ Every model is a binary glTF (.glb) with these node names, which the app relies 
   Label  - the sticker / printed surface. Material "Label" has a placeholder baseColor
            texture that the app swaps for the game's art at runtime.
   Shell  - the plastic body. The app may tint it via baseColorFactor.
-  Accent - grip ridges and trim (optional).
+  Accent - grip cap, pills and arrow (tinted a shade darker than Shell).
+  Frame  - white label frame. Slot / Metal - connector window and gold contacts.
   Under  - disc underside / rim (discs only).
   Hub    - disc centre ring (discs only).
 
@@ -176,25 +177,107 @@ def hexrgb(h):
     return [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
 
 
-def cart(name, outline, radii, depth, label, shell, accent=None, ridges=(), bevel=1.2, rough=0.55):
-    """label = (x, y, w, h, r); ridges = list of (x0, y0, x1, y1, height)."""
-    pts, nrm = rounded_polygon(outline, radii)
-    lo, hi = pts.min(axis=0), pts.max(axis=0)
-    cx, cy = (lo + hi) / 2
-    scale = 1 / max(hi - lo)
-    meshes = {"Shell": Mesh(), "Label": Mesh(), "Accent": Mesh()}
-    extrude_shell(meshes["Shell"], pts, nrm, depth, bevel)
-    lx, ly, lw, lh, lr = label
-    flat_label(meshes["Label"], lx, ly, lw, lh, lr, depth / 2 + 0.15)
-    for x0, y0, x1, y1, hgt in ridges:
-        box(meshes["Accent"], x0, y0, depth / 2 - 0.2, x1, y1, depth / 2 + hgt)
+def slab(mesh, outline, radii, depth, bevel, z_center):
+    """A rounded, bevelled plate (extruded convex outline) centred at z_center."""
+    tmp = Mesh()
+    pts, nrm = rounded_polygon(outline, radii, seg=6)
+    extrude_shell(tmp, pts, nrm, depth, bevel)
+    base = len(mesh.pos)
+    for p, n, uv in zip(tmp.pos, tmp.nrm, tmp.uv):
+        mesh.add_vertex((p[0], p[1], p[2] + z_center), n, uv)
+    mesh.idx += [i + base for i in tmp.idx]
+
+
+def back_label(mesh, x, y, w, h, r, z):
+    """Label on the back face, mirrored horizontally so the art reads correctly from behind."""
+    pts, _ = rounded_polygon(rect_pts(x, y, w, h), r, seg=6)
+    c = pts.mean(axis=0)
+    def uv(p):
+        return (1 - (p[0] - x) / w, 1 - (p[1] - y) / h)
+    ci = mesh.add_vertex((c[0], c[1], z), (0, 0, -1), uv(c))
+    v = [mesh.add_vertex((p[0], p[1], z), (0, 0, -1), uv(p)) for p in pts]
+    for i in range(len(v)):
+        mesh.tri(ci, v[(i + 1) % len(v)], v[i])
+
+
+def cart(name, W, H, D, label, top="handle", grips=0, arrow=True, connector=True):
+    """
+    Slotted's own cartridge design (original, not a copy of any console's shell):
+    a soft toy-like body with a raised white label frame, a grip cap along the top,
+    optional side grip pills, a little insert arrow and a gold-contact window at the bottom.
+    The shell and trim are near-white so the app can tint them with each console's colour.
+    label = (x, y, w, h) in mm, origin bottom-left.
+    """
+    R = min(W, H) * 0.11
+    bevel = max(D * 0.12, 0.6)
+    m = {k: Mesh() for k in ("Shell", "Accent", "Frame", "Label", "Slot", "Metal")}
+    h = D / 2
+
+    # body: slightly fatter at the top corners for a friendly silhouette
+    slab(m["Shell"], rect_pts(0, 0, W, H), [R * 0.8, R * 0.8, R * 1.25, R * 1.25], D, bevel, 0)
+
+    lx, ly, lw, lh = label
+    fr = min(lw, lh) * 0.06 + 1.2      # frame margin
+    fz = 0.9                           # frame thickness
+    for z_sign in (1, -1):
+        zc = z_sign * (h + fz / 2 - 0.3)
+        slab(m["Frame"], rect_pts(lx - fr, ly - fr, lw + 2 * fr, lh + 2 * fr), fr + 1.5, fz, 0.35, zc)
+    flat_label(m["Label"], lx, ly, lw, lh, min(lw, lh) * 0.05, h + fz - 0.3 + 0.12)
+    back_label(m["Label"], lx, ly, lw, lh, min(lw, lh) * 0.05, -(h + fz - 0.3 + 0.12))
+
+    # top grip cap with finger grooves
+    if top == "handle":
+        cap_h = H * 0.11
+        slab(m["Accent"], rect_pts(W * 0.08, H - cap_h - H * 0.04, W * 0.84, cap_h), cap_h * 0.45, 1.6, 0.5, h + 0.5)
+        n = 7
+        gw = W * 0.84 / (n * 2 + 1)
+        for i in range(n):
+            gx = W * 0.08 + gw * (1 + 2 * i)
+            box(m["Shell"], gx, H - cap_h - H * 0.04 + cap_h * 0.25, h + 1.2, gx + gw * 0.7, H - H * 0.04 - cap_h * 0.25, h + 1.45)
+    elif top == "ridge":
+        for i in range(3):
+            y = H - H * 0.07 - i * H * 0.035
+            slab(m["Accent"], rect_pts(W * 0.18, y - H * 0.012, W * 0.64, H * 0.024), H * 0.011, 0.9, 0.25, h + 0.3)
+
+    # side grip pills
+    if grips:
+        top_y = ly + lh * 0.85
+        for side in (0, 1):
+            gx = W * 0.035 if side == 0 else W - W * 0.035 - W * 0.04
+            for i in range(grips):
+                gy = top_y - i * (lh * 0.7 / max(grips - 1, 1))
+                slab(m["Accent"], rect_pts(gx, gy - H * 0.018, W * 0.04, H * 0.036), W * 0.018, 1.1, 0.3, h + 0.3)
+
+    # insert arrow (points down, toward the connector)
+    if arrow:
+        ax, ay, s = W / 2, ly - fr - H * 0.055, min(W, H) * 0.045
+        if ay - s > H * 0.12:
+            tri_pts = [(ax - s, ay + s * 0.5), (ax, ay - s * 0.6), (ax + s, ay + s * 0.5)]
+            tri_pts = [tri_pts[1], tri_pts[2], tri_pts[0]]  # CCW
+            slab(m["Accent"], tri_pts, s * 0.15, 1.0, 0.3, h + 0.3)
+
+    # connector window with gold contacts along the bottom
+    if connector:
+        cw, ch = W * 0.62, H * 0.075
+        cx0, cy0 = (W - cw) / 2, H * 0.035
+        slab(m["Slot"], rect_pts(cx0, cy0, cw, ch), ch * 0.35, 0.8, 0.2, h + 0.15)
+        pins = max(int(cw / 3.2), 6)
+        pw = cw / (pins * 1.6)
+        for i in range(pins):
+            px = cx0 + cw * 0.06 + i * (cw * 0.88 / pins)
+            box(m["Metal"], px, cy0 + ch * 0.2, h + 0.4, px + pw, cy0 + ch * 0.8, h + 0.75)
+
     mats = {
-        "Shell": dict(color=hexrgb(shell), metallic=0.0, rough=rough),
-        "Label": dict(color=[1, 1, 1], metallic=0.0, rough=0.62, texture=True),
-        "Accent": dict(color=hexrgb(accent or shell), metallic=0.0, rough=rough + 0.1),
+        "Shell": dict(color=[0.96, 0.96, 0.97], metallic=0.0, rough=0.38),
+        "Accent": dict(color=[0.80, 0.81, 0.84], metallic=0.0, rough=0.5),
+        "Frame": dict(color=[1.0, 1.0, 1.0], metallic=0.0, rough=0.3),
+        "Label": dict(color=[1, 1, 1], metallic=0.0, rough=0.45, texture=True),
+        "Slot": dict(color=hexrgb("#262833"), metallic=0.0, rough=0.6),
+        "Metal": dict(color=hexrgb("#f2c14e"), metallic=1.0, rough=0.28),
     }
-    xf = lambda p: ((p[0] - cx) * scale, (p[1] - cy) * scale, p[2] * scale)
-    return dict(name=name, kind="CART", meshes=meshes, mats=mats, xf=xf, aspect=lw / lh)
+    scale = 1 / max(W, H)
+    xf = lambda p: ((p[0] - W / 2) * scale, (p[1] - H / 2) * scale, p[2] * scale)
+    return dict(name=name, kind="CART", meshes=m, mats=mats, xf=xf, aspect=lw / lh)
 
 
 def disc(name, diameter, hole, hub, under, rim=None, thick=2.4, label_r0=0.36):
@@ -217,57 +300,14 @@ def disc(name, diameter, hole, hub, under, rim=None, thick=2.4, label_r0=0.36):
     return dict(name=name, kind="DISC", meshes=meshes, mats=mats, xf=xf, aspect=1.0)
 
 
-def ridge_rows(x0, x1, y0, y1, count, thick, height):
-    step = (y1 - y0) / max(count - 1, 1)
-    return [(x0, y0 + i * step - thick / 2, x1, y0 + i * step + thick / 2, height) for i in range(count)]
-
-
 MODELS = [
-    cart("nes", rect_pts(0, 0, 120, 133), [3, 3, 3, 3], 17,
-         (12, 50, 96, 74, 2), "#8e8e8e", "#6c6c6c",
-         ridges=ridge_rows(14, 106, 9, 37, 7, 1.6, 1.0)),
-    cart("snes", rect_pts(0, 0, 128, 108), [4, 4, 12, 12], 20,
-         (15, 40, 98, 56, 3), "#bdbdb8", "#8f8f8b",
-         ridges=[(8, 6, 120, 12, 1.2)]),
-    cart("n64", [(12, 0), (104, 0), (116, 42), (116, 75), (0, 75), (0, 42)], [4, 4, 3, 5, 5, 3], 18,
-         (13, 36, 90, 33, 2), "#3c3c40", "#2a2a2e",
-         ridges=ridge_rows(26, 90, 7, 25, 5, 1.4, 0.8)),
-    cart("gb", [(0, 0), (57, 0), (57, 58), (50, 65), (0, 65)], [3, 3, 1, 1, 3], 8,
-         (5, 7, 47, 43, 2), "#9c9ca4", "#7e7e86",
-         ridges=ridge_rows(6, 44, 55, 61, 3, 0.9, 0.5), bevel=0.8),
-    cart("gbc", [(0, 0), (57, 0), (57, 58), (50, 65), (0, 65)], [3, 3, 1, 1, 3], 8,
-         (5, 7, 47, 43, 2), "#2a2a2e", "#1c1c20",
-         ridges=ridge_rows(6, 44, 55, 61, 3, 0.9, 0.5), bevel=0.8),
-    cart("gba", rect_pts(0, 0, 57, 35), [3, 3, 6, 6], 7.5,
-         (6, 4, 45, 24, 1.5), "#3a3a3e", "#28282c",
-         ridges=ridge_rows(10, 47, 30.5, 33, 2, 0.8, 0.4), bevel=0.8),
-    cart("genesis", rect_pts(0, 0, 120, 110), [4, 4, 8, 8], 18,
-         (12, 40, 96, 62, 2), "#1f1f22", "#121215",
-         ridges=ridge_rows(16, 104, 8, 30, 6, 1.6, 1.0)),
-    cart("mastersystem", rect_pts(0, 0, 104, 122), [4, 4, 4, 4], 16,
-         (10, 36, 84, 78, 2), "#1d1d20", "#c4333a",
-         ridges=[(6, 6, 98, 14, 1.0)]),
-    cart("gamegear", rect_pts(0, 0, 68, 54), [3, 3, 5, 5], 10,
-         (6, 14, 56, 34, 2), "#232326", "#141417",
-         ridges=ridge_rows(10, 58, 4, 9, 3, 0.8, 0.5), bevel=1.0),
-    cart("atari2600", rect_pts(0, 0, 80, 95), [3, 3, 3, 3], 22,
-         (8, 50, 64, 40, 1.5), "#1b1b1b", "#0f0f0f",
-         ridges=ridge_rows(10, 70, 8, 40, 8, 1.8, 1.2)),
-    cart("hucard", rect_pts(0, 0, 54, 85), [3, 3, 3, 3], 2.4,
-         (4, 4, 46, 66, 2), "#e9e7e2", "#bdbab3",
-         ridges=[(4, 76, 50, 81, 0.2)], bevel=0.4),
-    cart("dscard", [(0, 0), (35, 0), (35, 33), (4, 33), (0, 29)], [1.5, 1.5, 1.5, 0.6, 0.6], 3.8,
-         (3, 3, 29, 21, 1), "#2c2c30", "#1c1c20",
-         ridges=ridge_rows(5, 30, 27.5, 30.5, 2, 0.6, 0.2), bevel=0.5),
-    cart("smallcart", rect_pts(0, 0, 44, 52), [3, 3, 3, 3], 6,
-         (4, 5, 36, 36, 1.5), "#2b2b2f", "#1c1c20",
-         ridges=ridge_rows(6, 38, 45, 49, 2, 0.7, 0.4), bevel=0.7),
-    cart("umd", [(0, 0), (64, 0), (64, 69), (0, 69)], [30, 30, 4, 4], 4.2,
-         (8, 34, 48, 30, 2), "#2d2d33", "#1a1a1e",
-         ridges=[], bevel=0.6, rough=0.35),
-    cart("generic", rect_pts(0, 0, 110, 120), [5, 5, 5, 5], 16,
-         (10, 34, 90, 78, 3), "#505058", "#3a3a40",
-         ridges=ridge_rows(16, 94, 8, 24, 4, 1.4, 0.8)),
+    # home-console sized
+    cart("big", 112, 126, 18, (14, 34, 84, 66), top="handle", grips=4),
+    cart("wide", 132, 96, 20, (16, 26, 100, 48), top="handle", grips=3),
+    # handheld sized
+    cart("compact", 58, 66, 9, (7, 13, 44, 38), top="ridge"),
+    cart("mini", 60, 38, 8, (6, 9, 48, 21), top="ridge", arrow=False),
+    cart("card", 40, 46, 4, (4, 8, 32, 30), top="none", arrow=False),
     disc("cd", 120, 7.5, "#d8dde3", "#c9ced6"),
     disc("psx", 120, 7.5, "#3a3a3a", "#151515"),
     disc("dvd", 120, 7.5, "#cfd3da", "#b8bec8", label_r0=0.38),
@@ -361,7 +401,7 @@ def write_specs(path):
     for m in MODELS:
         lines.append(f'        ModelSpec("{m["name"]}", MediaKind.{m["kind"]}, {m["aspect"]:.4f}f),')
     lines += ["    ).associateBy { it.name }", "",
-              '    fun get(name: String): ModelSpec = all[name] ?: all.getValue("generic")', "}", ""]
+              '    fun get(name: String): ModelSpec = all[name] ?: all.getValue("big")', "}", ""]
     with open(path, "w") as f:
         f.write("\n".join(lines))
 

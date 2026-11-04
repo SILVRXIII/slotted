@@ -7,26 +7,16 @@ data class ModelSpec(val name: String, val kind: MediaKind, val labelAspect: Flo
 
 object ModelSpecs {
     val all: Map<String, ModelSpec> = listOf(
-        ModelSpec("nes", MediaKind.CART, 1.2973f),
-        ModelSpec("snes", MediaKind.CART, 1.7500f),
-        ModelSpec("n64", MediaKind.CART, 2.7273f),
-        ModelSpec("gb", MediaKind.CART, 1.0930f),
-        ModelSpec("gbc", MediaKind.CART, 1.0930f),
-        ModelSpec("gba", MediaKind.CART, 1.8750f),
-        ModelSpec("genesis", MediaKind.CART, 1.5484f),
-        ModelSpec("mastersystem", MediaKind.CART, 1.0769f),
-        ModelSpec("gamegear", MediaKind.CART, 1.6471f),
-        ModelSpec("atari2600", MediaKind.CART, 1.6000f),
-        ModelSpec("hucard", MediaKind.CART, 0.6970f),
-        ModelSpec("dscard", MediaKind.CART, 1.3810f),
-        ModelSpec("smallcart", MediaKind.CART, 1.0000f),
-        ModelSpec("umd", MediaKind.CART, 1.6000f),
-        ModelSpec("generic", MediaKind.CART, 1.1538f),
+        ModelSpec("big", MediaKind.CART, 1.2727f),
+        ModelSpec("wide", MediaKind.CART, 2.0833f),
+        ModelSpec("compact", MediaKind.CART, 1.1579f),
+        ModelSpec("mini", MediaKind.CART, 2.2857f),
+        ModelSpec("card", MediaKind.CART, 1.0667f),
         ModelSpec("cd", MediaKind.DISC, 1.0000f),
         ModelSpec("psx", MediaKind.DISC, 1.0000f),
         ModelSpec("dvd", MediaKind.DISC, 1.0000f),
         ModelSpec("minidisc", MediaKind.DISC, 1.0000f),
     ).associateBy { it.name }
 
-    fun get(name: String): ModelSpec = all[name] ?: all.getValue("generic")
+    fun get(name: String): ModelSpec = all[name] ?: all.getValue("big")
 }
