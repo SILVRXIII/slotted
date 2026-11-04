@@ -14,6 +14,9 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.util.LruCache
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,6 +46,13 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
+
+/** Shared rotation offset that L2 / R2 add to every cube (a quarter turn per press). */
+object CubeSpin {
+    var target by mutableFloatStateOf(0f)
+        private set
+    fun turn(dir: Int) { target += 90f * dir }
+}
 
 /** Square face bitmaps, shared across every cube on screen. */
 private object CubeArt {
@@ -137,12 +147,13 @@ fun SpinningCube(
     title: String,
     accent: Color,
     modifier: Modifier = Modifier,
-    speed: Float = 14f,
+    speed: Float = 3f,
     phase: Float = 0f,
     tilt: Float = -16f,
     extraYaw: Float = 0f,
 ) {
     val faces = List(4) { i -> rememberFace(sides.getOrNull(i), title, accent) }
+    val turn by animateFloatAsState(CubeSpin.target, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow), label = "turn")
     var t by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(Unit) {
         val start = withFrameNanos { it }
@@ -160,7 +171,7 @@ fun SpinningCube(
     val accentArgb = accent.toArgb()
 
     Canvas(modifier) {
-        val yaw = Math.toRadians((t * speed + phase + extraYaw).toDouble())
+        val yaw = Math.toRadians((t * speed + phase + extraYaw + turn).toDouble())
         val pitch = Math.toRadians(tilt.toDouble())
         val cy = cos(yaw).toFloat(); val sy = sin(yaw).toFloat()
         val cp = cos(pitch).toFloat(); val sp = sin(pitch).toFloat()

@@ -47,6 +47,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -240,6 +241,17 @@ fun SettingsScreen(vm: AppViewModel) {
                 // ------------------------------------------------------------ interface
                 Section("Interface") {
                     Toggle("UI sounds", s.sounds) { v -> vm.updateSettings { it.copy(sounds = v) } }
+                    Toggle("Background music", s.music) { v -> vm.updateSettings { it.copy(music = v) } }
+                    if (s.music) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Music volume", color = Ui.Text, modifier = Modifier.width(140.dp))
+                            var vol by remember(s.musicVolume) { mutableStateOf(s.musicVolume) }
+                            Slider(
+                                value = vol, onValueChange = { vol = it; vm.updateSettings { st -> st.copy(musicVolume = it) } },
+                                valueRange = 0f..0.6f, modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
                     Toggle("Swap A/B (confirm on the right button)", s.swapAB) { v -> vm.updateSettings { it.copy(swapAB = v) } }
                     Toggle("Show consoles with no games", s.showEmptyPlatforms) { v -> vm.updateSettings { it.copy(showEmptyPlatforms = v) } }
                 }

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -25,6 +26,8 @@ data class AppSettings(
     val language: String = "en",
     val swapAB: Boolean = false,     // Nintendo-style layout (confirm on the right button)
     val sounds: Boolean = true,
+    val music: Boolean = true,
+    val musicVolume: Float = 0.25f, // background music stays well under the UI sounds
     val homeLayout: String = "carousel", // carousel | grid
     val showEmptyPlatforms: Boolean = false,
 ) {
@@ -44,6 +47,8 @@ class SettingsStore(private val context: Context) {
         val language = stringPreferencesKey("language")
         val swapAB = booleanPreferencesKey("swap_ab")
         val sounds = booleanPreferencesKey("sounds")
+        val music = booleanPreferencesKey("music")
+        val musicVolume = floatPreferencesKey("music_volume")
         val homeLayout = stringPreferencesKey("home_layout")
         val showEmpty = booleanPreferencesKey("show_empty")
     }
@@ -64,6 +69,8 @@ class SettingsStore(private val context: Context) {
         language = this[K.language] ?: "en",
         swapAB = this[K.swapAB] ?: false,
         sounds = this[K.sounds] ?: true,
+        music = this[K.music] ?: true,
+        musicVolume = this[K.musicVolume] ?: 0.25f,
         homeLayout = this[K.homeLayout] ?: "carousel",
         showEmptyPlatforms = this[K.showEmpty] ?: false,
     )
@@ -82,6 +89,8 @@ class SettingsStore(private val context: Context) {
             p[K.language] = s.language
             p[K.swapAB] = s.swapAB
             p[K.sounds] = s.sounds
+            p[K.music] = s.music
+            p[K.musicVolume] = s.musicVolume
             p[K.homeLayout] = s.homeLayout
             p[K.showEmpty] = s.showEmptyPlatforms
         }

@@ -81,6 +81,8 @@ import com.slotted.app.ui.common.Glass
 import com.slotted.app.ui.common.HintBar
 import com.slotted.app.ui.common.Pad
 import com.slotted.app.ui.common.Pill
+import com.slotted.app.ui.common.PopText
+import com.slotted.app.ui.common.rememberArtColor
 import com.slotted.app.ui.common.SpinningCube
 import com.slotted.app.ui.common.padKeys
 import com.slotted.app.ui.theme.Ui
@@ -130,7 +132,7 @@ fun GameDetailScreen(vm: AppViewModel, gameId: Long) {
                 Spacer(Modifier.height(16.dp))
                 SpinningCube(
                     sides = listOf(g.boxArt ?: g.icon, g.screenshot ?: g.hero, g.icon ?: g.boxArt, g.hero ?: g.screenshot),
-                    title = g.title, accent = accent, speed = 16f,
+                    title = g.title, accent = accent, speed = 4f,
                     modifier = Modifier.fillMaxWidth().aspectRatio(1f),
                 )
             }
@@ -142,12 +144,15 @@ fun GameDetailScreen(vm: AppViewModel, gameId: Long) {
                 Spacer(Modifier.height(12.dp))
                 if (g.logo != null) {
                     AsyncImage(
-                        File(g.logo), g.title, contentScale = ContentScale.Fit, alignment = Alignment.CenterStart,
-                        modifier = Modifier.height(90.dp).fillMaxWidth(0.7f),
+                        File(g.logo), null, contentScale = ContentScale.Fit, alignment = Alignment.CenterStart,
+                        modifier = Modifier.height(72.dp).fillMaxWidth(0.6f),
                     )
-                } else {
-                    Text(g.title, style = MaterialTheme.typography.displayMedium, color = Ui.Text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.height(4.dp))
                 }
+                PopText(
+                    g.title, color = rememberArtColor(g.icon ?: g.boxArt ?: g.hero, accent),
+                    style = MaterialTheme.typography.displayMedium, maxLines = 2, outline = 5.dp,
+                )
                 Spacer(Modifier.height(10.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     platform?.let { Pill(it.name, color = accent.copy(alpha = 0.5f)) }

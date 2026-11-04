@@ -168,6 +168,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     init {
-        viewModelScope.launch { settings.collect { sounds.enabled = it.sounds } }
+        viewModelScope.launch {
+            settings.collect {
+                sounds.enabled = it.sounds
+                c.music.configure(it.music, it.musicVolume)
+            }
+        }
     }
 }

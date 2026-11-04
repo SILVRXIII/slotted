@@ -43,6 +43,9 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() { super.onResume(); container.music.onForeground(true) }
+    override fun onPause() { super.onPause(); container.music.onForeground(false) }
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {

@@ -46,6 +46,8 @@ import com.slotted.app.ui.common.AnimatedBackground
 import com.slotted.app.ui.common.CoverImage
 import com.slotted.app.ui.common.Glass
 import com.slotted.app.ui.common.Pad
+import com.slotted.app.ui.common.PopText
+import com.slotted.app.ui.common.rememberArtColor
 import com.slotted.app.ui.common.SpinningCube
 import com.slotted.app.ui.common.padKeys
 import com.slotted.app.ui.theme.Ui
@@ -90,7 +92,10 @@ fun SearchScreen(vm: AppViewModel) {
                             modifier = Modifier.fillMaxWidth().aspectRatio(1f),
                         )
                         Spacer(Modifier.height(4.dp))
-                        Text(g.title, style = MaterialTheme.typography.titleSmall, color = Ui.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        PopText(
+                            g.title, color = rememberArtColor(g.icon ?: g.boxArt, Ui.Accent),
+                            style = MaterialTheme.typography.titleMedium, outline = 3.dp,
+                        )
                         Text(
                             Platforms.get(g.platformId)?.name ?: g.platformId,
                             style = MaterialTheme.typography.labelSmall,

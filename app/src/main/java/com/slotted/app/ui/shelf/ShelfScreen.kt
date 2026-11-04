@@ -77,6 +77,8 @@ import com.slotted.app.ui.common.Glass
 import com.slotted.app.ui.common.HintBar
 import com.slotted.app.ui.common.Pad
 import com.slotted.app.ui.common.Pill
+import com.slotted.app.ui.common.PopText
+import com.slotted.app.ui.common.rememberArtColor
 import com.slotted.app.ui.common.Sfx
 import com.slotted.app.ui.common.SpinningCube
 import com.slotted.app.ui.common.StatusCluster
@@ -218,7 +220,7 @@ fun ShelfScreen(vm: AppViewModel, collection: String) {
                 }
             }
             HintBar(
-                "A" to "Play", "X" to "Details", "Y" to "Favorite", "L/R" to "A–Z", "B" to "Back",
+                "A" to "Play", "X" to "Details", "Y" to "Favorite", "L2/R2" to "Turn", "B" to "Back",
                 modifier = Modifier.padding(horizontal = 28.dp),
             )
         }
@@ -275,7 +277,7 @@ private fun GameIcon(g: Game, index: Int, focused: Boolean, accent: Color, onCli
             title = g.title,
             accent = accent,
             phase = index * 37f,
-            speed = if (focused) 22f else 12f,
+            speed = if (focused) 5f else 3f,
             modifier = Modifier.fillMaxSize(),
         )
         if (g.favorite) {
@@ -294,15 +296,18 @@ private fun GameInfo(g: Game, collection: String, onFav: () -> Unit) {
         Column(Modifier.weight(1f)) {
             if (g.logo != null) {
                 AsyncImage(
-                    File(g.logo), g.title, contentScale = ContentScale.Fit, alignment = Alignment.BottomStart,
-                    modifier = Modifier.height(84.dp).fillMaxWidth(0.5f),
+                    File(g.logo), null, contentScale = ContentScale.Fit, alignment = Alignment.BottomStart,
+                    modifier = Modifier.height(64.dp).fillMaxWidth(0.4f),
                 )
-            } else {
-                Text(
-                    g.title, style = MaterialTheme.typography.displayMedium, color = Ui.Text,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
+                Spacer(Modifier.height(4.dp))
             }
+            // the name, outlined and coloured from the game's own art
+            PopText(
+                g.title,
+                color = rememberArtColor(g.icon ?: g.boxArt ?: g.hero, Ui.Accent),
+                style = MaterialTheme.typography.displayMedium,
+                outline = 5.dp,
+            )
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (collection.startsWith("__")) { // mixed collections: show which console

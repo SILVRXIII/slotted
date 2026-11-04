@@ -165,7 +165,7 @@ fun HomeScreen(vm: AppViewModel) {
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        t?.let { "${it.count} ${if (it.count == 1) "game" else "games"}  ·  ${it.subtitle}" } ?: "",
+                        t?.subtitle ?: "",
                         style = MaterialTheme.typography.titleMedium, color = Ui.TextDim,
                     )
                 }
@@ -188,7 +188,7 @@ fun HomeScreen(vm: AppViewModel) {
             }
 
             Spacer(Modifier.weight(1f))
-            HintBar("A" to "Open", "Y" to "Search", "+" to "Settings", "L/R" to "Skip")
+            HintBar("A" to "Open", "Y" to "Search", "+" to "Settings", "L2/R2" to "Turn cubes")
         }
     }
 }
@@ -218,7 +218,7 @@ private fun PlatformTile(t: HomeTile, index: Int, focused: Boolean, onClick: () 
                 title = t.platform?.name ?: t.title,
                 accent = accent,
                 phase = index * 53f,
-                speed = if (focused) 20f else 10f,
+                speed = if (focused) 4f else 2.5f,
                 modifier = Modifier.fillMaxSize(),
             )
             if (t.id == FAVORITES || t.id == RECENT) {
@@ -237,7 +237,7 @@ private fun PlatformTile(t: HomeTile, index: Int, focused: Boolean, onClick: () 
                 .padding(horizontal = 12.dp, vertical = 4.dp),
         ) {
             Text(
-                "${t.title} · ${t.count}", style = MaterialTheme.typography.labelLarge,
+                t.title, style = MaterialTheme.typography.labelLarge,
                 color = if (focused) Color.White else Ui.Text, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }

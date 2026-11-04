@@ -27,10 +27,10 @@ data class ScrapeState(
 
 /**
  * Multi-source scraper. Order per game:
- *   1. ScreenScraper (if developer credentials are set) - best metadata + media, matched by CRC/name
- *   2. TheGamesDB (if API key) - metadata + box/fanart/logo
- *   3. libretro-thumbnails - free box art + screenshot by file name
- *   4. SteamGridDB (if API key) - fills missing hero / logo / box
+ *   1. SteamGridDB (if API key) - art first: box grid, hero, logo, icon
+ *   2. ScreenScraper (if developer credentials are set) - metadata + any missing art, matched by CRC/name
+ *   3. TheGamesDB (if API key and ScreenScraper found nothing) - metadata + art
+ *   4. libretro-thumbnails - free box art + screenshot fallback by file name
  * Media is saved under files/media/<platform>/<gameId>/.
  */
 class ScrapeManager(
@@ -79,14 +79,15 @@ class ScrapeManager(
         val platform = Platforms.get(game.platformId) ?: return false
         val results = ArrayList<ScrapeResult>()
 
-        if (st.hasScreenScraper) ScreenScraperSource(st).lookup(game, platform, titleOverride)?.let { results += it }
-        if (results.isEmpty() && st.tgdbKey.isNotBlank()) {
-            TheGamesDbSource(st.tgdbKey).lookup(game, platform, titleOverride)?.let { results += it }
+        // 1. SteamGridDB first: its art (grid/box, hero, logo, icon) wins whenever it has something
+        if (st.sgdbKey.isNotBlank()) {
+            runCatching { SteamGridDbSource(st.sgdbKey).lookup(game, titleOverride) }.getOrNull()?.let { results += it }
         }
-        val needHeroOrLogo = results.none { it.hero != null && it.logo != null && it.icon != null }
-        if (st.sgdbKey.isNotBlank() && needHeroOrLogo) {
-            runCatching { SteamGridDbSource(st.sgdbKey).lookup(game, titleOverride ?: results.firstNotNullOfOrNull { it.title }) }
-                .getOrNull()?.let { results += it }
+        // 2. then ScreenScraper, else TheGamesDB, for metadata and any art SteamGridDB didn't have
+        val before = results.size
+        if (st.hasScreenScraper) ScreenScraperSource(st).lookup(game, platform, titleOverride)?.let { results += it }
+        if (results.size == before && st.tgdbKey.isNotBlank()) {
+            TheGamesDbSource(st.tgdbKey).lookup(game, platform, titleOverride)?.let { results += it }
         }
 
         fun <T : Any> pick(f: (ScrapeResult) -> T?): T? = results.firstNotNullOfOrNull(f)
