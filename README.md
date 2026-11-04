@@ -11,7 +11,7 @@ library where every game and console is a slowly spinning 3D cube wrapped in its
 - Horizontal carousel of console "folders" with fanned box art, per-console colour,
   clock / date / battery, and Recently Played + Favorites tiles.
 - Full controller support (d-pad, A/B/X/Y, L/R, Start/Select), touch, and optional A/B swap.
-- Synthesised UI sounds (move, select, back, open, cartridge insert).
+- Synthesised UI sounds (move, select, back, open, launch).
 
 **Spinning art cubes**
 - Every game and console is a slowly rotating 3D cube. Games show their icon (or box art) on the front and
@@ -35,7 +35,7 @@ library where every game and console is a slowly spinning 3D cube wrapped in its
 ## Building
 
 1. Open the folder in **Android Studio** (Ladybug or newer), let Gradle sync, press Run.
-   Or from a terminal: `./gradlew assembleDebug` → `app/build/outputs/apk/debug/app-debug.apk`.
+   Or from a terminal: `./gradlew assembleRelease -PbuildNumber=123` → `app/build/outputs/apk/release/app-release.apk`.
 2. **No Android Studio?** Push this folder to a GitHub repo. The included workflow
    (`.github/workflows/build.yml`) builds the APK on every push; download it from the run's *Artifacts*.
 
@@ -43,6 +43,20 @@ Requirements: Android 8.0+ (API 26), OpenGL ES 3.0. Target SDK 35.
 
 > This project was written without access to an Android SDK, so it has not been compiled yet.
 > Expect to fix a handful of small compile errors on the first build (Android Studio will point straight at them).
+
+## Versions and updates
+
+Every push to `main` builds a new release named `Slotted-v0.2.<build>.apk` (versionCode = build number), so
+newer APKs install straight over older ones and keep your library and settings.
+
+Updates only work when every build is signed with the same key. The key is **not** in this repo; CI reads it
+from two repository secrets (Settings → Secrets and variables → Actions):
+
+- `SIGNING_KEYSTORE_BASE64`: the keystore file, base64-encoded
+- `SIGNING_PASSWORD`: its password (key alias `slotted`)
+
+Without them the build still works but uses a throwaway key, so that APK can't update an existing install.
+Keep a backup of the keystore: if it's lost, Android will refuse updates and you'll need to uninstall first.
 
 ## Setting up your library
 

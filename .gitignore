@@ -8,3 +8,7 @@
 /captures/
 .externalNativeBuild/
 .cxx/
+
+# signing key: kept out of git, supplied to CI through repository secrets
+/signing/
+*.jks

@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -14,16 +16,43 @@ android {
         applicationId = "com.slotted.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        // CI passes -PbuildNumber=<run number>; every build gets a higher versionCode so it installs as an update.
+        val buildNumber = (project.findProperty("buildNumber") as String?)?.toIntOrNull() ?: 1
+        versionCode = buildNumber
+        versionName = "0.2.$buildNumber"
+    }
+
+    // One permanent key for every build. Android only installs an update over an existing app when both
+    // are signed with the same key. CI gets it from the SIGNING_KEYSTORE_BASE64 / SIGNING_PASSWORD secrets
+    // (decoded to SLOTTED_KEYSTORE); locally you can use signing/keystore.properties (git-ignored).
+    val keyProps = Properties().apply {
+        val ks = System.getenv("SLOTTED_KEYSTORE")
+        val pw = System.getenv("SLOTTED_KEY_PASSWORD")
+        if (!ks.isNullOrBlank() && !pw.isNullOrBlank() && file(ks).exists()) {
+            setProperty("storeFile", ks); setProperty("storePassword", pw)
+            setProperty("keyAlias", "slotted"); setProperty("keyPassword", pw)
+        } else {
+            rootProject.file("signing/keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+        }
+    }
+    signingConfigs {
+        create("slotted") {
+            if (keyProps.isNotEmpty()) {
+                storeFile = file(keyProps.getProperty("storeFile")).let { if (it.isAbsolute) it else rootProject.file(keyProps.getProperty("storeFile")) }
+                storePassword = keyProps.getProperty("storePassword")
+                keyAlias = keyProps.getProperty("keyAlias")
+                keyPassword = keyProps.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Signed with the debug key so `assembleRelease` produces an installable APK out of the box.
-            // Replace with your own signing config before distributing.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (keyProps.isNotEmpty()) "slotted" else "debug")
+        }
+        debug {
+            if (keyProps.isNotEmpty()) signingConfig = signingConfigs.getByName("slotted")
         }
     }
 
