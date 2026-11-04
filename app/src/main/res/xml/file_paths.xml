@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- ROMs can live anywhere (internal storage or SD card), so expose the filesystem root.
+         URIs are only ever granted to the emulator being launched, for the one ROM file. -->
+    <root-path name="root" path="." />
+    <external-path name="external" path="." />
+</paths>
