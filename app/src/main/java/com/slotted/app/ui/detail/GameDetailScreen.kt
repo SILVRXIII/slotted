@@ -81,6 +81,7 @@ import com.slotted.app.ui.common.Glass
 import com.slotted.app.ui.common.HintBar
 import com.slotted.app.ui.common.Pad
 import com.slotted.app.ui.common.Pill
+import com.slotted.app.ui.common.SpinningCube
 import com.slotted.app.ui.common.padKeys
 import com.slotted.app.ui.theme.Ui
 import kotlinx.coroutines.launch
@@ -127,12 +128,11 @@ fun GameDetailScreen(vm: AppViewModel, gameId: Long) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, null, tint = Ui.Text, modifier = Modifier.align(Alignment.Center))
                 }
                 Spacer(Modifier.height(16.dp))
-                CoverImage(
-                    g.boxArt, Modifier.fillMaxWidth().aspectRatio(0.72f).border(3.dp, Color.White, RoundedCornerShape(14.dp)),
-                    contentScale = ContentScale.Fit, corner = 14.dp,
+                SpinningCube(
+                    sides = listOf(g.boxArt ?: g.icon, g.screenshot ?: g.hero, g.icon ?: g.boxArt, g.hero ?: g.screenshot),
+                    title = g.title, accent = accent, speed = 16f,
+                    modifier = Modifier.fillMaxWidth().aspectRatio(1f),
                 )
-                Spacer(Modifier.height(10.dp))
-                g.screenshot?.let { CoverImage(it, Modifier.fillMaxWidth().aspectRatio(4f / 3f), corner = 10.dp) }
             }
 
             Spacer(Modifier.width(30.dp))
@@ -267,7 +267,7 @@ private fun ArtDialog(vm: AppViewModel, g: Game, onDismiss: () -> Unit) {
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("box" to "Box art", "label" to "Cart label", "hero" to "Background", "logo" to "Logo").forEach { (k, l) ->
+                    listOf("box" to "Box art", "icon" to "Icon", "hero" to "Background", "logo" to "Logo").forEach { (k, l) ->
                         FilterChip(selected = target == k, onClick = { target = k }, label = { Text(l) })
                     }
                 }
@@ -280,7 +280,7 @@ private fun ArtDialog(vm: AppViewModel, g: Game, onDismiss: () -> Unit) {
                             color = Ui.TextDim, modifier = Modifier.align(Alignment.Center),
                         )
                         else -> LazyVerticalGrid(GridCells.Adaptive(96.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(results.filter { target == "box" || target == "label" || it.kind == target || it.kind == "box" }) { a ->
+                            items(results.filter { target == "box" || it.kind == target || it.kind == "box" }) { a ->
                                 Column(Modifier.clickable {
                                     scope.launch {
                                         val ok = runCatching { vm.scraper.applyArt(g, a, target) }.getOrDefault(false)
@@ -289,7 +289,7 @@ private fun ArtDialog(vm: AppViewModel, g: Game, onDismiss: () -> Unit) {
                                     }
                                 }) {
                                     AsyncImage(a.thumb, null, contentScale = ContentScale.Crop,
-                                        modifier = Modifier.fillMaxWidth().aspectRatio(if (a.kind == "hero") 2f else 0.72f).clip(RoundedCornerShape(8.dp)))
+                                        modifier = Modifier.fillMaxWidth().aspectRatio(when (a.kind) { "hero" -> 2f; "icon" -> 1f; else -> 0.72f }).clip(RoundedCornerShape(8.dp)))
                                     Text(a.source, style = MaterialTheme.typography.labelSmall, color = Ui.TextFaint)
                                 }
                             }
@@ -335,62 +335,17 @@ private fun RescrapeDialog(vm: AppViewModel, g: Game, onDismiss: () -> Unit) {
     )
 }
 
-private val shellColors: List<Long?> = listOf(
-    null, 0xFF1E1E22, 0xFFE8E8E4, 0xFF8E8E8E, 0xFFC62828, 0xFF1565C0, 0xFF2E7D32, 0xFF6A1B9A, 0xFFF9A825, 0xFF00838F,
-)
-
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun EditDialog(vm: AppViewModel, g: Game, onDismiss: () -> Unit) {
     var title by remember { mutableStateOf(g.title) }
-    var label by remember {
-        mutableStateOf(when (g.labelArt) { null -> "box"; g.screenshot -> "screenshot"; NO_ART -> "title"; else -> "custom" })
-    }
-    var tint by remember { mutableStateOf(g.shellTint) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Edit") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                OutlinedTextField(title, { title = it }, singleLine = true, label = { Text("Title") })
-                Spacer(Modifier.height(12.dp))
-                Text("Cartridge label", style = MaterialTheme.typography.titleSmall)
-                listOf("box" to "Box art", "screenshot" to "Screenshot", "title" to "Plain title sticker", "custom" to "Custom (picked in Art)")
-                    .forEach { (k, l) ->
-                        Row(Modifier.fillMaxWidth().clickable { label = k }, verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(selected = label == k, onClick = { label = k }); Text(l)
-                        }
-                    }
-                Spacer(Modifier.height(8.dp))
-                Text("Shell colour", style = MaterialTheme.typography.titleSmall)
-                Spacer(Modifier.height(6.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    shellColors.forEach { c ->
-                        Box(
-                            Modifier.size(30.dp).clip(CircleShape)
-                                .background(if (c == null) Brush.sweepGradient(listOf(Color.Gray, Color.White, Color.Gray)) else Brush.linearGradient(listOf(Color(c), Color(c))))
-                                .border(if (tint == c) 3.dp else 1.dp, if (tint == c) Ui.Text else Color(0x331C2147), CircleShape)
-                                .clickable { tint = c },
-                        )
-                    }
-                }
-            }
-        },
+        text = { OutlinedTextField(title, { title = it }, singleLine = true, label = { Text("Title") }) },
         confirmButton = {
-            Button(onClick = {
-                val labelArt = when (label) {
-                    "box" -> null
-                    "screenshot" -> g.screenshot
-                    "title" -> NO_ART
-                    else -> g.labelArt?.takeIf { it != NO_ART && it != g.screenshot }
-                }
-                vm.updateGame(g.copy(title = title.ifBlank { g.title }, labelArt = labelArt, shellTint = tint))
-                onDismiss()
-            }) { Text("Save") }
+            Button(onClick = { vm.updateGame(g.copy(title = title.ifBlank { g.title })); onDismiss() }) { Text("Save") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
 
-/** Sentinel label path: no file exists, so the shelf prints a title sticker instead of art. */
-const val NO_ART = "none"

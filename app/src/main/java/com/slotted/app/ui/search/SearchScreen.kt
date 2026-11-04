@@ -46,6 +46,7 @@ import com.slotted.app.ui.common.AnimatedBackground
 import com.slotted.app.ui.common.CoverImage
 import com.slotted.app.ui.common.Glass
 import com.slotted.app.ui.common.Pad
+import com.slotted.app.ui.common.SpinningCube
 import com.slotted.app.ui.common.padKeys
 import com.slotted.app.ui.theme.Ui
 
@@ -81,7 +82,13 @@ fun SearchScreen(vm: AppViewModel) {
             ) {
                 items(results, key = { it.id }) { g ->
                     Column(Modifier.clickable { vm.navigate(Screen.Detail(g.id)) }) {
-                        CoverImage(g.boxArt, Modifier.fillMaxWidth().aspectRatio(0.72f), contentScale = ContentScale.Crop)
+                        SpinningCube(
+                            sides = listOf(g.icon ?: g.boxArt, g.screenshot, g.boxArt, g.hero),
+                            title = g.title,
+                            accent = Color(Platforms.get(g.platformId)?.accent ?: 0xFF7C8CFF),
+                            phase = (g.id % 360).toFloat() * 7f,
+                            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                        )
                         Spacer(Modifier.height(4.dp))
                         Text(g.title, style = MaterialTheme.typography.titleSmall, color = Ui.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(

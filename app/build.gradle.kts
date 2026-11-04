@@ -38,9 +38,6 @@ android {
         compose = true
         buildConfig = true
     }
-    androidResources {
-        noCompress += listOf("glb")
-    }
 }
 
 ksp {
@@ -73,10 +70,4 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("io.coil-kt:coil-compose:2.7.0")
-
-    // 3D cartridge rendering
-    val filament = "1.56.0"
-    implementation("com.google.android.filament:filament-android:$filament")
-    implementation("com.google.android.filament:gltfio-android:$filament")
-    implementation("com.google.android.filament:filament-utils-android:$filament")
 }

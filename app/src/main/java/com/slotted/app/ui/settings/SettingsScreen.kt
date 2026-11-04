@@ -242,18 +242,12 @@ fun SettingsScreen(vm: AppViewModel) {
                     Toggle("UI sounds", s.sounds) { v -> vm.updateSettings { it.copy(sounds = v) } }
                     Toggle("Swap A/B (confirm on the right button)", s.swapAB) { v -> vm.updateSettings { it.copy(swapAB = v) } }
                     Toggle("Show consoles with no games", s.showEmptyPlatforms) { v -> vm.updateSettings { it.copy(showEmptyPlatforms = v) } }
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        "Custom 3D models: put <model>.glb files in <first ROM folder>/_models (e.g. snes.glb). " +
-                            "The model needs a node and material named \"Label\" with a base colour texture.",
-                        style = MaterialTheme.typography.bodySmall, color = Ui.TextFaint,
-                    )
                 }
 
                 Section("About") {
                     Text(
                         "Metadata and art: ScreenScraper, TheGamesDB, SteamGridDB, libretro-thumbnails. " +
-                            "Fonts: Cal Sans and Outfit (SIL Open Font License). 3D rendering: Google Filament.",
+                            "Fonts: Cal Sans and Outfit (SIL Open Font License). ",
                         style = MaterialTheme.typography.bodySmall, color = Ui.TextDim,
                     )
                 }

@@ -122,9 +122,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         else -> Platforms.get(collection)?.accent ?: 0xFF7C8CFF
     }
 
-    /** <first ROM root>/_models - drop custom .glb models here to replace the built-in ones. */
-    fun modelOverrideDir(): File? = settings.value.romRoots.firstOrNull()?.let { File(it, "_models") }?.takeIf { it.isDirectory }
-
     // ---------------------------------------------------------------- actions
     fun toggleFavorite(game: Game) = viewModelScope.launch { sounds.play(Sfx.Select); dao.toggleFavorite(game.id) }
 

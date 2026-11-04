@@ -13,6 +13,8 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Update
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "games", indices = [Index(value = ["path"], unique = true), Index("platformId")])
@@ -40,6 +42,7 @@ data class Game(
     val screenshot: String? = null,
     val logo: String? = null,
     val hero: String? = null,
+    val icon: String? = null, // square game icon shown in the console carousel
 
     val scraped: Boolean = false,
     val scrapeSource: String? = null,
@@ -127,14 +130,21 @@ interface PlatformConfigDao {
     suspend fun upsert(config: PlatformConfig)
 }
 
-@Database(entities = [Game::class, PlatformConfig::class], version = 1, exportSchema = false)
+@Database(entities = [Game::class, PlatformConfig::class], version = 2, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun games(): GameDao
     abstract fun platformConfig(): PlatformConfigDao
 
     companion object {
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE games ADD COLUMN icon TEXT")
+            }
+        }
+
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "slotted.db")
+                .addMigrations(MIGRATION_1_2)
                 .fallbackToDestructiveMigration()
                 .build()
     }

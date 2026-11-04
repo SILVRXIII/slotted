@@ -79,13 +79,14 @@ import com.slotted.app.ui.common.Glass
 import com.slotted.app.ui.common.HintBar
 import com.slotted.app.ui.common.Pad
 import com.slotted.app.ui.common.Sfx
+import com.slotted.app.ui.common.SpinningCube
 import com.slotted.app.ui.common.StatusCluster
 import com.slotted.app.ui.common.padInput
 import com.slotted.app.ui.theme.CalSans
 import com.slotted.app.ui.theme.Ui
 
-private val TileW = 168.dp
-private val TileH = 216.dp
+private val TileW = 176.dp
+private val TileH = 212.dp
 private val TileGap = 22.dp
 
 @Composable
@@ -180,7 +181,7 @@ fun HomeScreen(vm: AppViewModel) {
                 modifier = Modifier.fillMaxWidth().height(TileH + 44.dp),
             ) {
                 itemsIndexed(tiles, key = { _, t -> t.id }) { i, t ->
-                    PlatformTile(t, i == focus) {
+                    PlatformTile(t, i, i == focus) {
                         if (i == focus) open(t) else { focus = i; vm.sounds.play(Sfx.Move) }
                     }
                 }
@@ -193,64 +194,53 @@ fun HomeScreen(vm: AppViewModel) {
 }
 
 @Composable
-private fun PlatformTile(t: HomeTile, focused: Boolean, onClick: () -> Unit) {
-    val scale by animateFloatAsState(if (focused) 1.12f else 0.94f, spring(Spring.DampingRatioLowBouncy, Spring.StiffnessMediumLow), label = "s")
-    val lift by animateFloatAsState(if (focused) -10f else 0f, label = "lift")
+private fun PlatformTile(t: HomeTile, index: Int, focused: Boolean, onClick: () -> Unit) {
+    val scale by animateFloatAsState(if (focused) 1.12f else 0.9f, spring(Spring.DampingRatioLowBouncy, Spring.StiffnessMediumLow), label = "s")
     val bobT = rememberInfiniteTransition(label = "bob")
-    val bob by bobT.animateFloat(-4f, 4f, infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "bobv")
-    val glow by bobT.animateFloat(0.55f, 1f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "glow")
+    val bob by bobT.animateFloat(-5f, 5f, infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "bobv")
     val accent = Color(t.accent)
-    val shape = RoundedCornerShape(26.dp)
-    Box(
+    Column(
         Modifier
             .size(TileW, TileH)
-            .graphicsLayer { scaleX = scale; scaleY = scale; translationY = (lift + if (focused) bob else 0f) * density }
-            .shadow(if (focused) 28.dp else 8.dp, shape, ambientColor = accent, spotColor = accent)
-            .clip(shape)
-            .background(Brush.linearGradient(listOf(accent, lerpDark(accent))))
-            .border(if (focused) 4.dp else 2.dp, if (focused) Color.White.copy(alpha = glow) else Color(0x99FFFFFF), shape)
+            .graphicsLayer { scaleX = scale; scaleY = scale; translationY = (if (focused) bob - 8f else 0f) * density }
             .clickable(remember { MutableInteractionSource() }, null, onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // glossy sheen
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x40FFFFFF), Color.Transparent, Color(0x33000000)))))
-
-        // fanned covers, or a big monogram when nothing is scraped yet
-        Box(Modifier.fillMaxWidth().height(140.dp).padding(top = 18.dp), contentAlignment = Alignment.Center) {
-            if (t.covers.isNotEmpty()) {
-                val rot = listOf(-10f, 10f, 0f)
-                val dx = listOf(-30, 30, 0)
-                t.covers.take(3).forEachIndexed { i, c ->
-                    CoverImage(
-                        c,
-                        Modifier.offset(x = dx[i].dp).rotate(rot[i]).size(78.dp, 104.dp)
-                            .shadow(8.dp, RoundedCornerShape(8.dp)),
-                        corner = 8.dp,
-                    )
-                }
-            } else {
-                val icon = when (t.id) { FAVORITES -> Icons.Rounded.Favorite; RECENT -> Icons.Rounded.History; else -> null }
-                if (icon != null) Icon(icon, null, tint = Color.White, modifier = Modifier.size(64.dp))
-                else Text(
-                    t.platform?.id?.uppercase()?.take(4) ?: "?", fontFamily = CalSans, fontSize = 44.sp,
-                    color = Color.White.copy(alpha = 0.9f),
+        Box(Modifier.size(TileW), contentAlignment = Alignment.Center) {
+            // soft coloured glow under the cube
+            Box(
+                Modifier.size(TileW * 0.8f).clip(CircleShape)
+                    .background(Brush.radialGradient(listOf(accent.copy(alpha = if (focused) 0.45f else 0.22f), Color.Transparent)))
+            )
+            // console cube: name on the front, box art from its games on the other sides
+            SpinningCube(
+                sides = listOf(null) + t.covers.take(3),
+                title = t.platform?.name ?: t.title,
+                accent = accent,
+                phase = index * 53f,
+                speed = if (focused) 20f else 10f,
+                modifier = Modifier.fillMaxSize(),
+            )
+            if (t.id == FAVORITES || t.id == RECENT) {
+                Icon(
+                    if (t.id == FAVORITES) Icons.Rounded.Favorite else Icons.Rounded.History, null,
+                    tint = Color.White,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).size(28.dp)
+                        .background(accent, CircleShape).padding(5.dp),
                 )
             }
         }
-
-        Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
+        Spacer(Modifier.height(4.dp))
+        Box(
+            Modifier.clip(RoundedCornerShape(50))
+                .background(if (focused) accent else Color.White.copy(alpha = 0.85f))
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+        ) {
             Text(
-                t.platform?.maker?.uppercase() ?: "COLLECTION",
-                style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.75f),
-            )
-            Text(
-                t.title, style = MaterialTheme.typography.titleMedium, color = Color.White,
-                maxLines = 2, overflow = TextOverflow.Ellipsis,
+                "${t.title} · ${t.count}", style = MaterialTheme.typography.labelLarge,
+                color = if (focused) Color.White else Ui.Text, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
-        Box(
-            Modifier.align(Alignment.TopEnd).padding(10.dp).clip(RoundedCornerShape(50))
-                .background(Color(0x55000000)).padding(horizontal = 8.dp, vertical = 2.dp),
-        ) { Text("${t.count}", style = MaterialTheme.typography.labelMedium, color = Color.White) }
     }
 }
 

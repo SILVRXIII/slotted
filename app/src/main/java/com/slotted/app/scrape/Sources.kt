@@ -22,6 +22,7 @@ data class ScrapeResult(
     val screenshot: String? = null,
     val logo: String? = null,
     val hero: String? = null,
+    val icon: String? = null,
     val headers: Map<String, String> = emptyMap(),
 )
 
@@ -203,13 +204,14 @@ class SteamGridDbSource(private val key: String) {
             box = first("grids/game/$id?dimensions=600x900"),
             hero = first("heroes/game/$id"),
             logo = first("logos/game/$id"),
+            icon = first("icons/game/$id"),
         )
     }
 
     suspend fun art(query: String): List<ArtCandidate> {
         val id = findId(query) ?: return emptyList()
         val out = ArrayList<ArtCandidate>()
-        for ((path, kind) in listOf("grids/game/$id?dimensions=600x900" to "box", "grids/game/$id" to "box", "heroes/game/$id" to "hero", "logos/game/$id" to "logo")) {
+        for ((path, kind) in listOf("grids/game/$id?dimensions=600x900" to "box", "grids/game/$id" to "box", "heroes/game/$id" to "hero", "logos/game/$id" to "logo", "icons/game/$id" to "icon")) {
             runCatching {
                 Http.getJson("$base/$path", auth)["data"].arr.take(12).forEach { g ->
                     val url = g["url"].str ?: return@forEach

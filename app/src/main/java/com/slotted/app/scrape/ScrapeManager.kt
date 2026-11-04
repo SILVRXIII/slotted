@@ -83,7 +83,7 @@ class ScrapeManager(
         if (results.isEmpty() && st.tgdbKey.isNotBlank()) {
             TheGamesDbSource(st.tgdbKey).lookup(game, platform, titleOverride)?.let { results += it }
         }
-        val needHeroOrLogo = results.none { it.hero != null && it.logo != null }
+        val needHeroOrLogo = results.none { it.hero != null && it.logo != null && it.icon != null }
         if (st.sgdbKey.isNotBlank() && needHeroOrLogo) {
             runCatching { SteamGridDbSource(st.sgdbKey).lookup(game, titleOverride ?: results.firstNotNullOfOrNull { it.title }) }
                 .getOrNull()?.let { results += it }
@@ -94,7 +94,7 @@ class ScrapeManager(
         val dir = mediaDir(game)
         suspend fun fetch(kind: String, url: String?, fallback: String? = null): String? {
             val existing = when (kind) {
-                "box" -> game.boxArt; "screenshot" -> game.screenshot; "logo" -> game.logo; "hero" -> game.hero; else -> null
+                "box" -> game.boxArt; "screenshot" -> game.screenshot; "logo" -> game.logo; "hero" -> game.hero; "icon" -> game.icon; else -> null
             }
             for (u in listOfNotNull(url, fallback)) {
                 val dest = File(dir, "$kind.${extOf(u)}")
@@ -108,6 +108,7 @@ class ScrapeManager(
         val shot = fetch("screenshot", pick { it.screenshot }, thumbs["screenshot"])
         val logo = fetch("logo", pick { it.logo })
         val hero = fetch("hero", pick { it.hero })
+        val icon = fetch("icon", pick { it.icon })
 
         val base = dao.get(game.id) ?: game // re-read so edits made while scraping (favorites etc.) survive
         val updated = base.copy(
@@ -119,7 +120,7 @@ class ScrapeManager(
             releaseYear = pick { it.year } ?: base.releaseYear,
             players = pick { it.players } ?: base.players,
             rating = pick { it.rating } ?: base.rating,
-            boxArt = box, screenshot = shot, logo = logo, hero = hero,
+            boxArt = box, screenshot = shot, logo = logo, hero = hero, icon = icon,
             scraped = true,
             scrapeSource = results.joinToString { it.source }.ifBlank { if (box != null) "libretro" else null },
         )
@@ -141,14 +142,14 @@ class ScrapeManager(
         return out
     }
 
-    /** Applies a picked image. target: "box", "label", "hero", "logo". */
+    /** Applies a picked image. target: "box", "icon", "hero", "logo". */
     suspend fun applyArt(game: Game, candidate: ArtCandidate, target: String): Boolean {
         val dest = File(mediaDir(game), "$target-${System.currentTimeMillis()}.${extOf(candidate.url)}")
         if (!Http.download(candidate.url, dest)) return false
         val fresh = dao.get(game.id) ?: return false
         dao.update(
             when (target) {
-                "label" -> fresh.copy(labelArt = dest.absolutePath)
+                "icon" -> fresh.copy(icon = dest.absolutePath)
                 "hero" -> fresh.copy(hero = dest.absolutePath)
                 "logo" -> fresh.copy(logo = dest.absolutePath)
                 else -> fresh.copy(boxArt = dest.absolutePath)
